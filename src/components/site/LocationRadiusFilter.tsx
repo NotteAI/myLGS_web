@@ -1,0 +1,130 @@
+"use client";
+
+import { useState } from "react";
+import { LocateFixed, MapPin } from "lucide-react";
+
+const MIN_RADIUS_MI = 1;
+const MAX_RADIUS_MI = 50;
+const DEFAULT_RADIUS_MI = 24;
+
+export interface LocationRadiusValue {
+  location: string;
+  radiusMi: number;
+  coords: { lat: number; lng: number } | null;
+}
+
+interface LocationRadiusFilterProps {
+  /** Singular noun, e.g. "Shop", used in "N Shop(s) in range". */
+  entityLabel: string;
+  /** Plural noun, e.g. "Shops", used in "Showing Shops within N mi". */
+  entityLabelPlural: string;
+  /** Number of results currently shown, displayed as a live count. */
+  resultCount: number;
+  className?: string;
+}
+
+export function LocationRadiusFilter({
+  entityLabel,
+  entityLabelPlural,
+  resultCount,
+  className = "",
+}: LocationRadiusFilterProps) {
+  const [location, setLocation] = useState("");
+  const [radiusMi, setRadiusMi] = useState(DEFAULT_RADIUS_MI);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
+
+  function useMyLocation() {
+    if (!navigator.geolocation) {
+      setLocateError("Geolocation isn't supported by this browser.");
+      return;
+    }
+    setLocating(true);
+    setLocateError(null);
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        setLocation("Current location");
+        setLocating(false);
+      },
+      () => {
+        setLocateError("Couldn't get your location.");
+        setLocating(false);
+      }
+    );
+  }
+
+  const pct = ((radiusMi - MIN_RADIUS_MI) / (MAX_RADIUS_MI - MIN_RADIUS_MI)) * 100;
+
+  return (
+    <div className={`border-2 border-ink bg-card ${className}`}>
+      <div className="flex flex-col lg:flex-row lg:items-end gap-6 p-6">
+        {/* Location */}
+        <div className="flex-1 min-w-0">
+          <label
+            htmlFor="location-radius-filter-input"
+            className="block font-mono text-xs uppercase tracking-widest text-ink/50 mb-2"
+          >
+            Your Location
+          </label>
+          <div className="relative">
+            <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink/40" />
+            <input
+              id="location-radius-filter-input"
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Neighborhood, city, or ZIP"
+              className="h-11 w-full border border-ink/20 bg-cement/30 pl-10 pr-3 text-sm placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-brand/20"
+            />
+          </div>
+        </div>
+
+        {/* Radius */}
+        <div className="lg:w-72">
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-mono text-xs uppercase tracking-widest text-ink/50">Radius</span>
+            <span className="font-mono text-xs uppercase tracking-widest text-brand">{radiusMi} mi</span>
+          </div>
+          <input
+            type="range"
+            min={MIN_RADIUS_MI}
+            max={MAX_RADIUS_MI}
+            value={radiusMi}
+            onChange={(e) => setRadiusMi(Number(e.target.value))}
+            style={{
+              background: `linear-gradient(to right, var(--color-brand) ${pct}%, var(--color-ink) ${pct}%)`,
+              opacity: 1,
+            }}
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-none
+              [&::-webkit-slider-thumb]:mt-[-6px] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none
+              [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-brand [&::-webkit-slider-thumb]:cursor-pointer
+              [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-card
+              [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full
+              [&::-moz-range-thumb]:bg-brand [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-card
+              [&::-webkit-slider-runnable-track]:h-1.5 [&::-moz-range-track]:h-1.5"
+          />
+        </div>
+
+        {/* Use my location */}
+        <button
+          type="button"
+          onClick={useMyLocation}
+          disabled={locating}
+          className="h-11 flex items-center justify-center gap-2 border-2 border-ink px-5 text-xs font-mono font-bold uppercase tracking-widest hover:bg-ink hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <LocateFixed className="size-3.5" />
+          {locating ? "Locating…" : "Use My Location"}
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-ink/10 px-6 py-3">
+        <span className="font-mono text-xs uppercase tracking-widest text-ink/50">
+          {locateError ?? `Showing ${entityLabelPlural.toLowerCase()} within ${radiusMi} mi`}
+        </span>
+        <span className="font-mono text-xs uppercase tracking-widest text-ink/50">
+          {resultCount} {entityLabel.toLowerCase()}(s) in range
+        </span>
+      </div>
+    </div>
+  );
+}

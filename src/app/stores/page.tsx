@@ -10,6 +10,7 @@ import {
   countActiveDirectoryFilters,
   type DirectoryFilters,
 } from "@/components/site/DirectoryFilterModal";
+import { LocationRadiusFilter } from "@/components/site/LocationRadiusFilter";
 
 interface RpcStoreRow {
   id: number;
@@ -99,20 +100,30 @@ export default function StoresPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-6 py-16">
-      <div className="mb-10 border-b border-ink pb-6 flex items-start justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-brand mb-2">
-            [ The Directory ]
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight">All Shops</h1>
-          <p className="mt-2 text-muted-foreground max-w-xl">
-            Every brick-and-mortar in the network. Tap one to see what&apos;s on its shelves right now.
-          </p>
-        </div>
-        <DirectoryFilterModal
-          onApply={setFilters}
-          activeFilterCount={countActiveDirectoryFilters(filters)}
+      <div className="mb-10 border-b border-ink pb-6">
+        <p className="font-mono text-xs uppercase tracking-widest text-brand mb-6">
+          [ The Directory ]
+        </p>
+
+        <LocationRadiusFilter
+          className="mb-6"
+          entityLabel="Shop"
+          entityLabelPlural="Shops"
+          resultCount={stores.length}
         />
+
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">All Shops</h1>
+            <p className="mt-2 text-muted-foreground max-w-xl">
+              Every brick-and-mortar in the network. Tap one to see what&apos;s on its shelves right now.
+            </p>
+          </div>
+          <DirectoryFilterModal
+            onApply={setFilters}
+            activeFilterCount={countActiveDirectoryFilters(filters)}
+          />
+        </div>
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}

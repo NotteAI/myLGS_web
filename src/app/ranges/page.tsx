@@ -10,6 +10,7 @@ import {
   countActiveDirectoryFilters,
   type DirectoryFilters,
 } from "@/components/site/DirectoryFilterModal";
+import { LocationRadiusFilter } from "@/components/site/LocationRadiusFilter";
 
 interface RpcRangeRow {
   id: number;
@@ -105,22 +106,32 @@ export default function RangesPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-6 py-16">
-      <div className="mb-10 border-b border-ink pb-6 flex items-start justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-brand mb-2">
-            [ The Directory ]
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight">All Ranges</h1>
-          <p className="mt-2 text-muted-foreground max-w-xl">
-            Every range in the network. Find one that fits what you want to shoot.
-          </p>
-        </div>
-        <DirectoryFilterModal
-          onApply={setFilters}
-          activeFilterCount={countActiveDirectoryFilters(filters)}
-          attributesTable="range_attributes"
-          entityLabel="Ranges"
+      <div className="mb-10 border-b border-ink pb-6">
+        <p className="font-mono text-xs uppercase tracking-widest text-brand mb-6">
+          [ The Directory ]
+        </p>
+
+        <LocationRadiusFilter
+          className="mb-6"
+          entityLabel="Range"
+          entityLabelPlural="Ranges"
+          resultCount={ranges.length}
         />
+
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">All Ranges</h1>
+            <p className="mt-2 text-muted-foreground max-w-xl">
+              Every range in the network. Find one that fits what you want to shoot.
+            </p>
+          </div>
+          <DirectoryFilterModal
+            onApply={setFilters}
+            activeFilterCount={countActiveDirectoryFilters(filters)}
+            attributesTable="range_attributes"
+            entityLabel="Ranges"
+          />
+        </div>
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}

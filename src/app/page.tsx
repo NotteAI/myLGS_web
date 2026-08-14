@@ -8,6 +8,7 @@ import { ArrowRight, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase/browser";
 import { StoreCard, type StoreSummary } from "@/components/site/StoreCard";
 import { RangeCard } from "@/components/site/RangeCard";
+import { LocationRadiusFilter } from "@/components/site/LocationRadiusFilter";
 
 type DirectoryTab = "stores" | "ranges" | "classes";
 
@@ -100,6 +101,23 @@ export default function HomePage() {
           <p className="mt-6 text-lg text-muted-foreground max-w-2xl">
             See what local FFLs, training, and events are in your area
           </p>
+
+          <LocationRadiusFilter
+            className="mt-10"
+            entityLabel={
+              activeTab === "stores" ? "Shop" : activeTab === "ranges" ? "Range" : "Class"
+            }
+            entityLabelPlural={
+              activeTab === "stores" ? "Shops" : activeTab === "ranges" ? "Ranges" : "Classes"
+            }
+            resultCount={
+              activeTab === "stores"
+                ? stores.data?.length ?? 0
+                : activeTab === "ranges"
+                ? ranges.data?.length ?? 0
+                : 0
+            }
+          />
 
           <div className="mt-10 inline-flex border-2 border-ink">
             {DIRECTORY_TABS.map((t, idx) => (
