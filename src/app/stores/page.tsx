@@ -10,14 +10,23 @@ import {
   countActiveDirectoryFilters,
   type DirectoryFilters,
 } from "@/components/site/DirectoryFilterModal";
-import { LocationRadiusFilter } from "@/components/site/LocationRadiusFilter";
+import { LocationRadiusFilter, type LocationRadiusValue } from "@/components/site/LocationRadiusFilter";
+import { distanceMi } from "@/lib/geo";
 
 interface RpcStoreRow {
   id: number;
   name: string;
   city: string | null;
   state: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
+
+const EMPTY_LOCATION_FILTER: LocationRadiusValue = {
+  location: "",
+  radiusMi: 24,
+  coords: null,
+};
 
 interface StoreAttributeRow {
   store_id: number;
@@ -27,6 +36,7 @@ interface StoreAttributeRow {
 
 export default function StoresPage() {
   const [filters, setFilters] = useState<DirectoryFilters>(EMPTY_DIRECTORY_FILTERS);
+  const [locationFilter, setLocationFilter] = useState<LocationRadiusValue>(EMPTY_LOCATION_FILTER);
 
   // Full store rows, needed for display fields get_stores_filtered doesn't return
   // (logo, brand color, url_extension).
@@ -81,6 +91,7 @@ export default function StoresPage() {
   let stores: StoreSummary[] = [];
   if (allStores.data && filteredStores.data) {
     const byId = new Map(allStores.data.map((s) => [s.id, s]));
+    const coordsById = new Map(filteredStores.data.map((r) => [r.id, r]));
     stores = filteredStores.data
       .map((r) => byId.get(r.id))
       .filter((s): s is StoreSummary => s != null);
@@ -96,6 +107,20 @@ export default function StoresPage() {
         });
       }
     }
+
+    // Location/radius filtering
+    if (locationFilter.coords) {
+      const origin = locationFilter.coords;
+      stores = stores
+        .map((s) => {
+          const c = coordsById.get(s.id);
+          if (c?.latitude == null || c?.longitude == null) return null;
+          const d = distanceMi(origin, { lat: c.latitude, lng: c.longitude });
+          return d <= locationFilter.radiusMi ? { ...s, distanceMi: d } : null;
+        })
+        .filter((s): s is NonNullable<typeof s> => s != null)
+        .sort((a, b) => a.distanceMi - b.distanceMi);
+    }
   }
 
   return (
@@ -110,6 +135,7 @@ export default function StoresPage() {
           entityLabel="Shop"
           entityLabelPlural="Shops"
           resultCount={stores.length}
+          onChange={setLocationFilter}
         />
 
         <div className="flex items-end justify-between gap-4">

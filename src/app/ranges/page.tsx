@@ -10,13 +10,16 @@ import {
   countActiveDirectoryFilters,
   type DirectoryFilters,
 } from "@/components/site/DirectoryFilterModal";
-import { LocationRadiusFilter } from "@/components/site/LocationRadiusFilter";
+import { LocationRadiusFilter, type LocationRadiusValue } from "@/components/site/LocationRadiusFilter";
+import { distanceMi } from "@/lib/geo";
 
 interface RpcRangeRow {
   id: number;
   name: string;
   city: string | null;
   state: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 interface RpcRangesFilteredResponse {
@@ -27,6 +30,12 @@ interface RpcRangesFilteredResponse {
   total_pages: number;
 }
 
+const EMPTY_LOCATION_FILTER: LocationRadiusValue = {
+  location: "",
+  radiusMi: 24,
+  coords: null,
+};
+
 interface RangeAttributeRow {
   range_id: number;
   attribute_type: string;
@@ -35,6 +44,7 @@ interface RangeAttributeRow {
 
 export default function RangesPage() {
   const [filters, setFilters] = useState<DirectoryFilters>(EMPTY_DIRECTORY_FILTERS);
+  const [locationFilter, setLocationFilter] = useState<LocationRadiusValue>(EMPTY_LOCATION_FILTER);
 
   // Full range rows, needed for display fields get_ranges_filtered doesn't return
   // (logo, brand color).
@@ -87,6 +97,7 @@ export default function RangesPage() {
   let ranges: RangeSummary[] = [];
   if (allRanges.data && filteredRanges.data) {
     const byId = new Map(allRanges.data.map((r) => [r.id, r]));
+    const coordsById = new Map(filteredRanges.data.map((r) => [r.id, r]));
     ranges = filteredRanges.data
       .map((r) => byId.get(r.id))
       .filter((r): r is RangeSummary => r != null);
@@ -102,6 +113,20 @@ export default function RangesPage() {
         });
       }
     }
+
+    // Location/radius filtering
+    if (locationFilter.coords) {
+      const origin = locationFilter.coords;
+      ranges = ranges
+        .map((r) => {
+          const c = coordsById.get(r.id);
+          if (c?.latitude == null || c?.longitude == null) return null;
+          const d = distanceMi(origin, { lat: c.latitude, lng: c.longitude });
+          return d <= locationFilter.radiusMi ? { ...r, distanceMi: d } : null;
+        })
+        .filter((r): r is NonNullable<typeof r> => r != null)
+        .sort((a, b) => a.distanceMi - b.distanceMi);
+    }
   }
 
   return (
@@ -116,6 +141,7 @@ export default function RangesPage() {
           entityLabel="Range"
           entityLabelPlural="Ranges"
           resultCount={ranges.length}
+          onChange={setLocationFilter}
         />
 
         <div className="flex items-end justify-between gap-4">

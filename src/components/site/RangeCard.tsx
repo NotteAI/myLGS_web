@@ -8,6 +8,7 @@ export interface RangeSummary {
   logo_url: string | null;
   primary_color_hex: string | null;
   url_extension: string;
+  distanceMi?: number;
 }
 
 export function RangeCard({ range }: { range: RangeSummary }) {
@@ -38,9 +39,12 @@ export function RangeCard({ range }: { range: RangeSummary }) {
           <h3 className="font-bold text-lg leading-tight group-hover:text-brand transition-colors truncate">
             {range.name}
           </h3>
-          {(range.city || range.state) && (
+          {(range.city || range.state || range.distanceMi != null) && (
             <p className="mt-1 font-mono text-xs text-ink/50 uppercase tracking-wider">
               {[range.city, range.state].filter(Boolean).join(", ")}
+              {range.distanceMi != null && (
+                <span className="text-brand"> · {range.distanceMi.toFixed(1)} mi</span>
+              )}
             </p>
           )}
         </div>

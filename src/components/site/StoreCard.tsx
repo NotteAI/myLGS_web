@@ -8,6 +8,7 @@ export interface StoreSummary {
   logo_url: string | null;
   primary_color_hex: string | null;
   url_extension: string;
+  distanceMi?: number;
 }
 
 export function StoreCard({ store }: { store: StoreSummary }) {
@@ -38,9 +39,12 @@ export function StoreCard({ store }: { store: StoreSummary }) {
           <h3 className="font-bold text-lg leading-tight group-hover:text-brand transition-colors truncate">
             {store.name}
           </h3>
-          {(store.city || store.state) && (
+          {(store.city || store.state || store.distanceMi != null) && (
             <p className="mt-1 font-mono text-xs text-ink/50 uppercase tracking-wider">
               {[store.city, store.state].filter(Boolean).join(", ")}
+              {store.distanceMi != null && (
+                <span className="text-brand"> · {store.distanceMi.toFixed(1)} mi</span>
+              )}
             </p>
           )}
         </div>

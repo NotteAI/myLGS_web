@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
+import { geocodeAddress } from "@/lib/geo";
 
 const MIN_RADIUS_MI = 1;
 const MAX_RADIUS_MI = 50;
@@ -20,6 +21,8 @@ interface LocationRadiusFilterProps {
   entityLabelPlural: string;
   /** Number of results currently shown, displayed as a live count. */
   resultCount: number;
+  /** Called whenever location, radius, or resolved coordinates change. */
+  onChange: (value: LocationRadiusValue) => void;
   className?: string;
 }
 
@@ -27,12 +30,23 @@ export function LocationRadiusFilter({
   entityLabel,
   entityLabelPlural,
   resultCount,
+  onChange,
   className = "",
 }: LocationRadiusFilterProps) {
   const [location, setLocation] = useState("");
   const [radiusMi, setRadiusMi] = useState(DEFAULT_RADIUS_MI);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
+
+  function emit(next: Partial<LocationRadiusValue>) {
+    const value = {
+      location: next.location ?? location,
+      radiusMi: next.radiusMi ?? radiusMi,
+      coords: "coords" in next ? next.coords ?? null : coords,
+    };
+    onChange(value);
+  }
 
   function useMyLocation() {
     if (!navigator.geolocation) {
@@ -42,15 +56,46 @@ export function LocationRadiusFilter({
     setLocating(true);
     setLocateError(null);
     navigator.geolocation.getCurrentPosition(
-      () => {
+      (position) => {
+        const next = { lat: position.coords.latitude, lng: position.coords.longitude };
+        setCoords(next);
         setLocation("Current location");
         setLocating(false);
+        emit({ location: "Current location", coords: next });
       },
       () => {
         setLocateError("Couldn't get your location.");
         setLocating(false);
       }
     );
+  }
+
+  async function geocodeTypedLocation() {
+    const query = location.trim();
+    if (!query) {
+      setCoords(null);
+      emit({ coords: null });
+      return;
+    }
+    setLocating(true);
+    setLocateError(null);
+    try {
+      const next = await geocodeAddress(query);
+      if (!next) {
+        setLocateError("Couldn't find that location.");
+        setCoords(null);
+        emit({ coords: null });
+        return;
+      }
+      setCoords(next);
+      emit({ coords: next });
+    } catch {
+      setLocateError("Couldn't look up that location.");
+      setCoords(null);
+      emit({ coords: null });
+    } finally {
+      setLocating(false);
+    }
   }
 
   const pct = ((radiusMi - MIN_RADIUS_MI) / (MAX_RADIUS_MI - MIN_RADIUS_MI)) * 100;
@@ -73,6 +118,13 @@ export function LocationRadiusFilter({
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
+              onBlur={geocodeTypedLocation}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  geocodeTypedLocation();
+                }
+              }}
               placeholder="Neighborhood, city, or ZIP"
               className="h-11 w-full border border-ink/20 bg-cement/30 pl-10 pr-3 text-sm placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-brand/20"
             />
@@ -90,7 +142,11 @@ export function LocationRadiusFilter({
             min={MIN_RADIUS_MI}
             max={MAX_RADIUS_MI}
             value={radiusMi}
-            onChange={(e) => setRadiusMi(Number(e.target.value))}
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              setRadiusMi(next);
+              emit({ radiusMi: next });
+            }}
             style={{
               background: `linear-gradient(to right, var(--color-brand) ${pct}%, var(--color-ink) ${pct}%)`,
               opacity: 1,
@@ -119,7 +175,10 @@ export function LocationRadiusFilter({
 
       <div className="flex items-center justify-between border-t border-ink/10 px-6 py-3">
         <span className="font-mono text-xs uppercase tracking-widest text-ink/50">
-          {locateError ?? `Showing ${entityLabelPlural.toLowerCase()} within ${radiusMi} mi`}
+          {locateError ??
+            (coords
+              ? `Showing ${entityLabelPlural.toLowerCase()} within ${radiusMi} mi`
+              : "Set a location to filter by distance")}
         </span>
         <span className="font-mono text-xs uppercase tracking-widest text-ink/50">
           {resultCount} {entityLabel.toLowerCase()}(s) in range

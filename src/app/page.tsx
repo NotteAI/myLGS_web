@@ -8,7 +8,8 @@ import { ArrowRight, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase/browser";
 import { StoreCard, type StoreSummary } from "@/components/site/StoreCard";
 import { RangeCard } from "@/components/site/RangeCard";
-import { LocationRadiusFilter } from "@/components/site/LocationRadiusFilter";
+import { LocationRadiusFilter, type LocationRadiusValue } from "@/components/site/LocationRadiusFilter";
+import { distanceMi } from "@/lib/geo";
 
 type DirectoryTab = "stores" | "ranges" | "classes";
 
@@ -29,6 +30,9 @@ interface RpcRangeRow {
   name: string;
   city: string | null;
   state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  distanceMi?: number;
 }
 
 interface RpcRangesFilteredResponse {
@@ -39,11 +43,20 @@ interface RpcRangesFilteredResponse {
   total_pages: number;
 }
 
+const EMPTY_LOCATION_FILTER: LocationRadiusValue = {
+  location: "",
+  radiusMi: 24,
+  coords: null,
+};
+
+type StoreWithCoords = StoreSummary & { latitude: number | null; longitude: number | null };
+
 export default function HomePage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<DirectoryTab>("stores");
   const [q, setQ] = useState("");
   const [rangesSearch, setRangesSearch] = useState("");
+  const [locationFilter, setLocationFilter] = useState<LocationRadiusValue>(EMPTY_LOCATION_FILTER);
 
   function selectTab(tab: DirectoryTab) {
     setActiveTab(tab);
@@ -56,12 +69,25 @@ export default function HomePage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("stores")
-        .select("id, name, city, state, logo_url, primary_color_hex, url_extension")
+        .select("id, name, city, state, logo_url, primary_color_hex, url_extension, latitude, longitude")
         .order("name");
       if (error) throw error;
-      return data as StoreSummary[];
+      return data as StoreWithCoords[];
     },
   });
+
+  let storeResults: StoreSummary[] = stores.data ?? [];
+  if (locationFilter.coords) {
+    const origin = locationFilter.coords;
+    storeResults = (stores.data ?? [])
+      .map((s) => {
+        if (s.latitude == null || s.longitude == null) return null;
+        const d = distanceMi(origin, { lat: s.latitude, lng: s.longitude });
+        return d <= locationFilter.radiusMi ? { ...s, distanceMi: d } : null;
+      })
+      .filter((s): s is NonNullable<typeof s> => s != null)
+      .sort((a, b) => a.distanceMi - b.distanceMi);
+  }
 
   const ranges = useQuery({
     queryKey: ["ranges-filtered", rangesSearch],
@@ -86,6 +112,19 @@ export default function HomePage() {
       return new Map((data as { id: number; url_extension: string }[]).map((r) => [r.id, r.url_extension]));
     },
   });
+
+  let rangeResults: RpcRangeRow[] = ranges.data ?? [];
+  if (locationFilter.coords) {
+    const origin = locationFilter.coords;
+    rangeResults = rangeResults
+      .map((r) => {
+        if (r.latitude == null || r.longitude == null) return null;
+        const d = distanceMi(origin, { lat: r.latitude, lng: r.longitude });
+        return d <= locationFilter.radiusMi ? { ...r, distanceMi: d } : null;
+      })
+      .filter((r): r is RpcRangeRow & { distanceMi: number } => r != null)
+      .sort((a, b) => a.distanceMi - b.distanceMi);
+  }
 
   return (
     <main>
@@ -112,11 +151,12 @@ export default function HomePage() {
             }
             resultCount={
               activeTab === "stores"
-                ? stores.data?.length ?? 0
+                ? storeResults.length
                 : activeTab === "ranges"
-                ? ranges.data?.length ?? 0
+                ? rangeResults.length
                 : 0
             }
+            onChange={setLocationFilter}
           />
 
           <div className="mt-10 inline-flex border-2 border-ink">
@@ -220,11 +260,16 @@ export default function HomePage() {
         )}
 
         {activeTab === "stores" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(stores.data ?? []).map((s) => (
-              <StoreCard key={s.id} store={s} />
-            ))}
-          </div>
+          <>
+            {locationFilter.coords && storeResults.length === 0 && (
+              <p className="text-sm text-muted-foreground">No shops within {locationFilter.radiusMi} mi.</p>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {storeResults.map((s) => (
+                <StoreCard key={s.id} store={s} />
+              ))}
+            </div>
+          </>
         )}
 
         {activeTab === "ranges" && (
@@ -233,11 +278,13 @@ export default function HomePage() {
             {ranges.isError && (
               <p className="text-sm text-destructive font-mono text-xs">Failed to load ranges.</p>
             )}
-            {!ranges.isLoading && !ranges.isError && (ranges.data ?? []).length === 0 && (
-              <p className="text-sm text-muted-foreground">No ranges match.</p>
+            {!ranges.isLoading && !ranges.isError && rangeResults.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                {locationFilter.coords ? `No ranges within ${locationFilter.radiusMi} mi.` : "No ranges match."}
+              </p>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {(ranges.data ?? []).map((r) => (
+              {rangeResults.map((r) => (
                 <RangeCard
                   key={r.id}
                   range={{
