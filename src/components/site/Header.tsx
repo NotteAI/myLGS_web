@@ -33,7 +33,7 @@ export function Header() {
   const initials = user?.email ? user.email.slice(0, 2).toUpperCase() : "";
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-ink/10 bg-background/85 backdrop-blur-md">
+    <nav className="print:hidden sticky top-0 z-50 border-b border-ink/10 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-6">
         <Link href="/" className="flex-shrink-0" aria-label="my LGS home">
           <svg width="90" viewBox="0 0 680 250" role="img" xmlns="http://www.w3.org/2000/svg">
@@ -60,6 +60,12 @@ export function Header() {
         </form>
 
         <div className="flex flex-1 items-center justify-end gap-1 md:gap-4 md:flex-none">
+          <Link
+            href="/concierge"
+            className={`px-2 text-sm font-medium hover:text-brand transition-colors ${pathname === "/concierge" ? "text-brand" : ""}`}
+          >
+            Concierge
+          </Link>
           <Link
             href="/stores"
             className={`hidden md:block px-2 text-sm font-medium hover:text-brand transition-colors ${pathname === "/stores" ? "text-brand" : ""}`}

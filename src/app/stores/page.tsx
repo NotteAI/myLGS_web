@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/browser";
 import { StoreCard, type StoreSummary } from "@/components/site/StoreCard";
@@ -35,6 +36,15 @@ interface StoreAttributeRow {
 }
 
 export default function StoresPage() {
+  return (
+    <Suspense>
+      <StoresPageInner />
+    </Suspense>
+  );
+}
+
+function StoresPageInner() {
+  const searchParams = useSearchParams();
   const [filters, setFilters] = useState<DirectoryFilters>(EMPTY_DIRECTORY_FILTERS);
   const [locationFilter, setLocationFilter] = useState<LocationRadiusValue>(EMPTY_LOCATION_FILTER);
 
@@ -136,6 +146,8 @@ export default function StoresPage() {
           entityLabelPlural="Shops"
           resultCount={stores.length}
           onChange={setLocationFilter}
+          initialLocation={searchParams.get("near") ?? undefined}
+          initialRadiusMi={Number(searchParams.get("radius")) || undefined}
         />
 
         <div className="flex items-end justify-between gap-4">

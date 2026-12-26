@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/browser";
 import { RangeCard, type RangeSummary } from "@/components/site/RangeCard";
@@ -43,6 +44,15 @@ interface RangeAttributeRow {
 }
 
 export default function RangesPage() {
+  return (
+    <Suspense>
+      <RangesPageInner />
+    </Suspense>
+  );
+}
+
+function RangesPageInner() {
+  const searchParams = useSearchParams();
   const [filters, setFilters] = useState<DirectoryFilters>(EMPTY_DIRECTORY_FILTERS);
   const [locationFilter, setLocationFilter] = useState<LocationRadiusValue>(EMPTY_LOCATION_FILTER);
 
@@ -142,6 +152,8 @@ export default function RangesPage() {
           entityLabelPlural="Ranges"
           resultCount={ranges.length}
           onChange={setLocationFilter}
+          initialLocation={searchParams.get("near") ?? undefined}
+          initialRadiusMi={Number(searchParams.get("radius")) || undefined}
         />
 
         <div className="flex items-end justify-between gap-4">
