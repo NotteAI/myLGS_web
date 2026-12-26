@@ -66,6 +66,12 @@ export function Header() {
           >
             Shops
           </Link>
+          <Link
+            href="/ffls"
+            className={`hidden md:block px-2 text-sm font-medium hover:text-brand transition-colors ${pathname === "/ffls" ? "text-brand" : ""}`}
+          >
+            FFLs
+          </Link>
           {user ? (
             <>
               <Link
