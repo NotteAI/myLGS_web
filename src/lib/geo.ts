@@ -21,9 +21,11 @@ export function distanceMi(a: Coords, b: Coords): number {
 
 /** Resolves a free-text address/city/ZIP to coordinates via OSM Nominatim. */
 export async function geocodeAddress(query: string): Promise<Coords | null> {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-    query
-  )}`;
+  // A bare 5-digit ZIP also matches postcodes in other countries.
+  const isZip = /^\d{5}$/.test(query.trim());
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1${
+    isZip ? "&countrycodes=us" : ""
+  }&q=${encodeURIComponent(query)}`;
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
   });

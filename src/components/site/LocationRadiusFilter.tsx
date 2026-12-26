@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
 import { geocodeAddress } from "@/lib/geo";
 
 const MIN_RADIUS_MI = 1;
-const MAX_RADIUS_MI = 50;
+const MAX_RADIUS_MI = 200;
 const DEFAULT_RADIUS_MI = 24;
 
 export interface LocationRadiusValue {
@@ -23,6 +23,9 @@ interface LocationRadiusFilterProps {
   resultCount: number;
   /** Called whenever location, radius, or resolved coordinates change. */
   onChange: (value: LocationRadiusValue) => void;
+  /** Pre-fills the location and looks it up on load, e.g. from a "?near=" link. */
+  initialLocation?: string;
+  initialRadiusMi?: number;
   className?: string;
 }
 
@@ -31,10 +34,14 @@ export function LocationRadiusFilter({
   entityLabelPlural,
   resultCount,
   onChange,
+  initialLocation = "",
+  initialRadiusMi = DEFAULT_RADIUS_MI,
   className = "",
 }: LocationRadiusFilterProps) {
-  const [location, setLocation] = useState("");
-  const [radiusMi, setRadiusMi] = useState(DEFAULT_RADIUS_MI);
+  const [location, setLocation] = useState(initialLocation);
+  const [radiusMi, setRadiusMi] = useState(() =>
+    Math.min(MAX_RADIUS_MI, Math.max(MIN_RADIUS_MI, initialRadiusMi || DEFAULT_RADIUS_MI))
+  );
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
@@ -97,6 +104,12 @@ export function LocationRadiusFilter({
       setLocating(false);
     }
   }
+
+  useEffect(() => {
+    if (initialLocation) geocodeTypedLocation();
+    // Only the location the page opened with; later edits geocode on blur or Enter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const pct = ((radiusMi - MIN_RADIUS_MI) / (MAX_RADIUS_MI - MIN_RADIUS_MI)) * 100;
 
