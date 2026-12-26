@@ -65,6 +65,7 @@ export function DirectoryFilterModal({
       .from(attributesTable)
       .select("attribute_type, attribute_value")
       .then(({ data, error }: { data: StoreAttributeRow[] | null; error: unknown }) => {
+        setLoadingOptions(false);
         if (error || !data) {
           setGrouped({});
           return;
@@ -77,8 +78,7 @@ export function DirectoryFilterModal({
           }
         }
         setGrouped(g);
-      })
-      .finally(() => setLoadingOptions(false));
+      });
   }, [open, attributesTable]);
 
   function setAttrValues(type: string, vals: string[]) {
