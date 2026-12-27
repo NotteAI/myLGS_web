@@ -123,7 +123,7 @@ export function PlatformCarousel({
 
       <p className="text-sm text-muted-foreground">
         Ratings are our general opinion, out of {MAX_RATING}. Higher is always better.
-        {picked.length > 0 && " Highlighted traits are the ones that matter to you."}
+        {picked.length > 0 && " Highlighted traits count toward the match."}
       </p>
 
       {hasMany && (

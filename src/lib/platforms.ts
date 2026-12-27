@@ -66,11 +66,13 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
 
 const asList = (value: Answers[string]) => (Array.isArray(value) ? value : value ? [value] : []);
 
-/** The traits a user's earlier answers already say they care about. */
+/** The traits a user's earlier answers point to. Beginners also get the ones that make learning easier. */
 export function traitsFromAnswers(a: Answers): TraitId[] {
   const priorities = asList(a.priorities);
   const uses = asList(a.use).filter((u) => u !== "unsure");
+  const beginner = a.experience === "none";
   return TRAITS.map((t) => t.id).filter((id) => {
+    if (beginner && (id === "recoil" || id === "simple")) return true;
     if (id === "home") return uses.includes("home");
     if (id === "versatile") return uses.length > 1;
     return priorities.includes(id);
