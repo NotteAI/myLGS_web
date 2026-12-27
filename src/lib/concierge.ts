@@ -1,4 +1,4 @@
-import type { PlatformId } from "@/lib/platforms";
+import { matchScore, traitsFromAnswers, type PlatformId } from "@/lib/platforms";
 
 /**
  * Concierge content: the questions asked in each section and the rules that turn
@@ -61,13 +61,15 @@ export interface ReplyItem {
   title: string;
   /** For a platform, follows "Pick it if:". */
   body: string;
-  /** Shown as a card in the platform comparison instead of a list row. */
+  /** Ratings and pros and cons to show with it. */
   platform?: PlatformId;
+  /** A firearm type to browse in the carousel, instead of a list row. */
+  inCarousel?: boolean;
   /** Specific models worth asking about. */
   examples?: string[];
   /** Shown under the examples, e.g. when one can't be sold in California. */
   examplesNote?: string;
-  /** Legal warning, shown prominently. Items that share one share a single box. */
+  /** Legal warning, shown prominently. */
   warning?: { title: string; body: string };
   action?: Action;
 }
@@ -676,6 +678,7 @@ function decisionReply(a: Answers): Reply {
     types.push({
       tag: "Compare",
       title: ".22 LR rifle",
+      inCarousel: true,
       platform: "rimfire",
       body: "You’re new, or you want to practice a lot.",
       examples: ["Ruger 10/22"],
@@ -686,6 +689,7 @@ function decisionReply(a: Answers): Reply {
     types.push({
       tag: "Compare",
       title: "Full-size 9mm handgun",
+      inCarousel: true,
       platform: "handgun",
       body: "Storage space is tight and you’ll keep training.",
       examples: ["Glock 17*", "Smith & Wesson M&P 2.0", "Springfield Echelon"],
@@ -699,6 +703,7 @@ function decisionReply(a: Answers): Reply {
     types.push({
       tag: "Compare",
       title: lowRecoil ? "20-gauge shotgun" : "12 or 20-gauge shotgun",
+      inCarousel: true,
       platform: lowRecoil ? "shotgun20" : "shotgun12",
       body: "You want one firearm for several uses.",
       examples: [
@@ -717,6 +722,7 @@ function decisionReply(a: Answers): Reply {
     types.push({
       tag: "Compare",
       title: "Modern semi-auto rifle",
+      inCarousel: true,
       platform: "semiauto",
       body: "You want a rifle for home and range, and you’ll keep it compliant.",
       examples: ["AR-15 style rifles", "Ruger Mini-14"],
@@ -731,6 +737,7 @@ function decisionReply(a: Answers): Reply {
     types.push({
       tag: "Compare",
       title: "Pistol caliber carbine",
+      inCarousel: true,
       platform: "pcc",
       body: "You want a rifle that’s easy to shoot, with handgun ammunition.",
       examples: ["Ruger PC Carbine", "CZ Scorpion EVO 3"],
@@ -742,6 +749,7 @@ function decisionReply(a: Answers): Reply {
     types.push({
       tag: "Compare",
       title: "Bolt-action hunting rifle",
+      inCarousel: true,
       body: "The right caliber depends on what you hunt, so ask a shop that serves local hunters. You’ll need a hunting license too.",
       action: { kind: "stock", term: "bolt action" },
     });
@@ -754,6 +762,12 @@ function decisionReply(a: Answers): Reply {
       action: { kind: "shops", label: "See shops near me" },
     });
   }
+
+  // Closest match first. Ties keep the order above, which starts with the easiest to learn.
+  const traits = traitsFromAnswers(a);
+  const score = (t: ReplyItem) => (t.platform ? matchScore(t.platform, traits) : -1);
+  types.sort((x, y) => score(y) - score(x));
+  if (types.length > 1) types[0].tag = "Closest match";
 
   const items = [...types];
   if (a.experience !== "regular") {
@@ -779,20 +793,17 @@ function decisionReply(a: Answers): Reply {
   }
 
   let lead = "This fits what you told us.";
-  if (types.length > 1) lead = "These fit what you told us. Each makes a different trade.";
+  if (types.length > 1) lead = "These fit what you told us, starting with the closest match.";
   if (uses("home") && uses("target")) {
     lead =
-      "You want something practical at home and enjoyable at the range. Each of these makes a different trade.";
+      "You want something practical at home and enjoyable at the range. We start with the closest match.";
   }
   if (longGunsOnly) {
     lead = "We left out handguns and semi-automatic centerfire rifles because you’re under 21. Other rifles and shotguns generally need a hunting license at your age.";
   }
 
   return {
-    title:
-      types.length > 1
-        ? `Compare these ${["two", "three", "four", "five", "six"][types.length - 2]} types`
-        : "Start here",
+    title: "Start here",
     lead,
     items,
     note: "Suggestions are general. Handle and try a firearm before you decide, and confirm that the model can be sold in California.",

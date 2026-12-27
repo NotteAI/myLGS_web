@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { BuckshotSpread } from "@/components/site/BuckshotSpread";
-import { PlatformCompare, type PlatformItem } from "@/components/site/PlatformCompare";
+import { PlatformCarousel } from "@/components/site/PlatformCarousel";
 import { RangeCard, type RangeSummary } from "@/components/site/RangeCard";
 import {
   SECTIONS,
@@ -459,8 +458,8 @@ function SectionReply({
 }) {
   const reply = getReply(id, answers);
   const radiusMi = Number(answers.distance) || DEFAULT_DISTANCE_MI;
-  const platforms = reply.items.filter((i): i is PlatformItem => i.platform != null);
-  const hasShotgun = platforms.some((i) => i.platform.startsWith("shotgun"));
+  const types = reply.items.filter((i) => i.inCarousel);
+  const rows = reply.items.filter((i) => !i.inCarousel);
 
   return (
     <div className="space-y-7">
@@ -492,17 +491,17 @@ function SectionReply({
           </h1>
           <p className="mt-3 max-w-[62ch] text-pretty text-white/85">{reply.lead}</p>
         </div>
-        {platforms.length > 0 && (
-          <PlatformCompare
-            items={platforms}
+        {types.length > 0 && (
+          <PlatformCarousel
+            items={types}
             initialTraits={traitsFromAnswers(answers)}
             renderAction={(item) =>
               item.action && <ActionLink action={item.action} zip={zip} radiusMi={radiusMi} />
             }
           />
         )}
-        <ul className={`divide-y divide-ink/10 ${platforms.length > 0 ? "border-t border-ink/10" : ""}`}>
-          {reply.items.filter((i) => !i.platform).map((item) => (
+        <ul className={`divide-y divide-ink/10 ${types.length > 0 ? "border-t border-ink/10" : ""}`}>
+          {rows.map((item) => (
             <li
               key={item.tag + item.title}
               className="flex flex-col gap-x-6 gap-y-1 px-5 py-5 sm:flex-row sm:px-8"
@@ -528,7 +527,6 @@ function SectionReply({
         </p>
       </section>
 
-      {hasShotgun && <BuckshotSpread />}
       {id === "training" && <NearbyRanges zip={zip} radiusMi={radiusMi} />}
 
       <div className="flex flex-wrap items-center gap-3">

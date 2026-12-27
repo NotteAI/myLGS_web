@@ -18,7 +18,7 @@ export interface Platform {
   ratings: Record<TraitId, number>;
   strengths: string[];
   weaknesses: string[];
-  /** A point too important to leave in the list of weaknesses. */
+  /** Why a shotgun must be aimed; opens the buckshot spread dialog. */
   callout?: string;
 }
 
@@ -75,4 +75,9 @@ export function traitsFromAnswers(a: Answers): TraitId[] {
     if (id === "versatile") return uses.length > 1;
     return priorities.includes(id);
   });
+}
+
+/** How well a platform fits the chosen traits: the sum of its ratings for them. */
+export function matchScore(platform: PlatformId, traits: TraitId[]) {
+  return traits.reduce((sum, id) => sum + PLATFORMS[platform].ratings[id], 0);
 }
