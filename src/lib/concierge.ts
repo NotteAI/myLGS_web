@@ -1,3 +1,4 @@
+import type { ExampleGroup } from "@/lib/platform-examples";
 import { matchScore, traitsFromAnswers, type PlatformId } from "@/lib/platforms";
 
 /**
@@ -65,10 +66,8 @@ export interface ReplyItem {
   platform?: PlatformId;
   /** A firearm type to browse in the carousel, instead of a list row. */
   inCarousel?: boolean;
-  /** Specific models worth asking about. */
-  examples?: string[];
-  /** Shown under the examples, e.g. when one can't be sold in California. */
-  examplesNote?: string;
+  /** Which rows of the platform_examples table to show, and for shotguns, in which gauge. */
+  examples?: { group: ExampleGroup; gauge?: number };
   /** Legal warning, shown prominently. */
   warning?: { title: string; body: string };
   action?: Action;
@@ -681,7 +680,7 @@ function decisionReply(a: Answers): Reply {
       inCarousel: true,
       platform: "rimfire",
       body: "You’re new, or you want to practice a lot.",
-      examples: ["Ruger 10/22"],
+      examples: { group: "rimfire" },
       action: { kind: "stock", term: "22 LR" },
     });
   }
@@ -692,10 +691,7 @@ function decisionReply(a: Answers): Reply {
       inCarousel: true,
       platform: "handgun",
       body: "Storage space is tight and you’ll keep training.",
-      examples: ["Glock 17*", "Smith & Wesson M&P 2.0", "Springfield Echelon"],
-      // Penal Code 27595 (AB 1127), in effect since July 1, 2026 and being challenged in court.
-      examplesNote:
-        "*The Glock 17 is currently banned from sale by California dealers. We list it because it’s a popular model you may be wondering about.",
+      examples: { group: "handgun" },
       action: { kind: "stock", term: "9mm" },
     });
   }
@@ -706,14 +702,7 @@ function decisionReply(a: Answers): Reply {
       inCarousel: true,
       platform: lowRecoil ? "shotgun20" : "shotgun12",
       body: "You want one firearm for several uses.",
-      examples: [
-        "Beretta A300",
-        // Only found in 12-gauge.
-        ...(lowRecoil ? [] : ["Mossberg 940"]),
-        "Mossberg 500",
-        "Remington 870",
-        "Maverick 88",
-      ],
+      examples: { group: "shotgun", gauge: lowRecoil ? 20 : undefined },
       action: { kind: "stock", term: "shotgun" },
     });
   }
@@ -725,7 +714,7 @@ function decisionReply(a: Answers): Reply {
       inCarousel: true,
       platform: "semiauto",
       body: "You want a rifle for home and range, and you’ll keep it compliant.",
-      examples: ["AR-15 style rifles", "Ruger Mini-14"],
+      examples: { group: "semiauto" },
       warning: COMPLIANCE_WARNING,
       action: { kind: "stock", term: "AR-15" },
     });
@@ -740,7 +729,7 @@ function decisionReply(a: Answers): Reply {
       inCarousel: true,
       platform: "pcc",
       body: "You want a rifle that’s easy to shoot, with handgun ammunition.",
-      examples: ["Ruger PC Carbine", "CZ Scorpion EVO 3"],
+      examples: { group: "pcc" },
       warning: COMPLIANCE_WARNING,
       action: { kind: "stock", term: "carbine" },
     });
@@ -751,6 +740,7 @@ function decisionReply(a: Answers): Reply {
       title: "Bolt-action hunting rifle",
       inCarousel: true,
       body: "The right caliber depends on what you hunt, so ask a shop that serves local hunters. You’ll need a hunting license too.",
+      examples: { group: "bolt" },
       action: { kind: "stock", term: "bolt action" },
     });
   }

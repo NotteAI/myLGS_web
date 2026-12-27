@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Minus, Plus, Target, TriangleAlert } from "lucide-react";
 import { BuckshotSpreadDialog } from "@/components/site/BuckshotSpreadDialog";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
-import type { ReplyItem } from "@/lib/concierge";
+import { ExampleTiles } from "@/components/site/ExampleTiles";
+import type { Action, ReplyItem } from "@/lib/concierge";
+import { usePlatformExamples, type PlatformExample } from "@/lib/platform-examples";
 import { PLATFORMS, TRAITS, matchScore, type Platform, type TraitId } from "@/lib/platforms";
 
 const MAX_RATING = 5;
@@ -21,8 +23,9 @@ export function PlatformCarousel({
   /** In order of preference, which breaks ties. Types without ratings go last. */
   items: ReplyItem[];
   initialTraits: TraitId[];
-  renderAction: (item: ReplyItem) => ReactNode;
+  renderAction: (action: Action) => ReactNode;
 }) {
+  const { data: allExamples = [] } = usePlatformExamples();
   const [picked, setPicked] = useState<TraitId[]>(initialTraits);
   const [api, setApi] = useState<CarouselApi>();
   const [index, setIndex] = useState(0);
@@ -33,6 +36,12 @@ export function PlatformCarousel({
   const slides = [...items].sort((a, b) => score(b) - score(a));
   const topScore = score(slides[0]);
   const tied = slides.filter((s) => score(s) === topScore).length > 1;
+  const examplesFor = ({ examples }: ReplyItem) =>
+    allExamples.filter(
+      (e) =>
+        e.platform === examples?.group &&
+        (!examples.gauge || e.gauges?.includes(examples.gauge))
+    );
   const hasMany = slides.length > 1;
 
   useEffect(() => {
@@ -66,7 +75,17 @@ export function PlatformCarousel({
 
   return (
     <div className="space-y-4 px-5 py-6 sm:px-8">
-      <Carousel setApi={setApi} opts={{ align: "start" }} aria-label="Types that fit your answers">
+      <Carousel
+        setApi={setApi}
+        opts={{ align: "start" }}
+        aria-label="Types that fit your answers"
+        // Replaces the default handler, which also reacts to keys pressed in the cards' dialogs.
+        onKeyDownCapture={(e) => {
+          if (!e.currentTarget.contains(e.target as Node)) return;
+          if (e.key === "ArrowLeft") api?.scrollPrev();
+          if (e.key === "ArrowRight") api?.scrollNext();
+        }}
+      >
         {hasMany && (
           <div className="mb-3 flex items-center justify-between gap-4 print:hidden">
             <p aria-live="polite" className="font-semibold">
@@ -113,7 +132,8 @@ export function PlatformCarousel({
                       ? `${score(item)} of ${picked.length * MAX_RATING}`
                       : null
                   }
-                  action={renderAction(item)}
+                  examples={examplesFor(item)}
+                  renderAction={renderAction}
                 />
               </CarouselItem>
             ))}
@@ -159,12 +179,14 @@ function TypeCard({
   item,
   picked,
   match,
-  action,
+  examples,
+  renderAction,
 }: {
   item: ReplyItem;
   picked: TraitId[];
   match: string | null;
-  action: ReactNode;
+  examples: PlatformExample[];
+  renderAction: (action: Action) => ReactNode;
 }) {
   const platform = item.platform && PLATFORMS[item.platform];
 
@@ -203,16 +225,16 @@ function TypeCard({
                 }
               />
             )}
-            {item.examples && (
-              <div className="text-sm">
-                <p className="font-semibold">{item.examples.length > 1 ? "Examples" : "Example"}</p>
-                <p className="mt-0.5">{item.examples.join(", ")}</p>
-                {item.examplesNote && (
-                  <p className="mt-1.5 text-muted-foreground">{item.examplesNote}</p>
-                )}
-              </div>
-            )}
           </div>
+        </div>
+      )}
+
+      {examples.length > 0 && (
+        <div className={`px-4 pb-4 ${platform ? "" : "pt-4"}`}>
+          <ExampleTiles
+            examples={examples}
+            renderShopLink={(term) => renderAction({ kind: "stock", term })}
+          />
         </div>
       )}
 
@@ -231,7 +253,7 @@ function TypeCard({
           {platform && <span className="font-semibold">Pick it if: </span>}
           {item.body}
         </p>
-        <div className="print:hidden">{action}</div>
+        {item.action && <div className="print:hidden">{renderAction(item.action)}</div>}
       </div>
     </div>
   );

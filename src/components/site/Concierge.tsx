@@ -495,9 +495,9 @@ function SectionReply({
           <PlatformCarousel
             items={types}
             initialTraits={traitsFromAnswers(answers)}
-            renderAction={(item) =>
-              item.action && <ActionLink action={item.action} zip={zip} radiusMi={radiusMi} />
-            }
+            renderAction={(action) => (
+              <ActionLink action={action} zip={zip} radiusMi={radiusMi} />
+            )}
           />
         )}
         <ul className={`divide-y divide-ink/10 ${types.length > 0 ? "border-t border-ink/10" : ""}`}>
