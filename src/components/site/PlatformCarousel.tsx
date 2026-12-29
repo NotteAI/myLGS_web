@@ -258,7 +258,11 @@ function TypeCard({
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 print:hidden">
             {renderAction(item.action)}
             {item.action.kind === "stock" && (
-              <CostCompareDialog stockTerm={item.action.term} ammo={item.ammo ?? []} />
+              <CostCompareDialog
+                stockTerm={item.action.term}
+                ammo={item.ammo ?? []}
+                examples={examples}
+              />
             )}
           </div>
         )}

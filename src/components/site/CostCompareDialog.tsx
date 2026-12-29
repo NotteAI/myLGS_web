@@ -11,6 +11,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { AmmoType } from "@/lib/concierge";
+import { useOnlinePrices, type OnlinePrice } from "@/lib/online-prices";
+import type { PlatformExample } from "@/lib/platform-examples";
 import {
   AMMO_CHECK_WITHOUT_RECORD,
   AMMO_CHECK_WITH_RECORD,
@@ -41,11 +43,21 @@ const EMPTY_PRICES = { local: "", online: "", shipping: "", shopFee: "" };
 type Prices = typeof EMPTY_PRICES;
 
 /** Compares the full California cost of buying locally and online, for a gun or its ammo. */
-export function CostCompareDialog({ stockTerm, ammo }: { stockTerm: string; ammo: AmmoType[] }) {
+export function CostCompareDialog({
+  stockTerm,
+  ammo,
+  examples,
+}: {
+  stockTerm: string;
+  ammo: AmmoType[];
+  /** Models that may have online prices to choose from. */
+  examples: PlatformExample[];
+}) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"gun" | "ammo">("gun");
   const [prices, setPrices] = useState({ gun: EMPTY_PRICES, ammo: EMPTY_PRICES });
   const [listedKey, setListedKey] = useState("");
+  const [onlineKey, setOnlineKey] = useState("");
   const [rounds, setRounds] = useState(200);
   const [hasRecord, setHasRecord] = useState(false);
   const [taxText, setTaxText] = useState(String(BASE_SALES_TAX_PERCENT));
@@ -71,6 +83,14 @@ export function CostCompareDialog({ stockTerm, ammo }: { stockTerm: string; ammo
   });
   const listedGuns = listed.data ?? [];
   const keyOf = (g: ListedGun) => `${g.store_id}-${g.product_id}`;
+
+  const { data: onlinePrices = [] } = useOnlinePrices(open);
+  // Leaves out models California dealers can't sell.
+  const pricedModels = examples
+    .filter((e) => !e.legal_note)
+    .map((e) => ({ ...e, prices: onlinePrices.filter((p) => p.example_id === e.id) }))
+    .filter((e) => e.prices.length > 0);
+  const chosenModel = pricedModels.find((e) => String(e.id) === onlineKey);
 
   const isGun = mode === "gun";
   const current = prices[mode];
@@ -219,10 +239,29 @@ export function CostCompareDialog({ stockTerm, ammo }: { stockTerm: string; ammo
             shopFee={shopFee}
             shopFeeLabel={`Shop’s ${feeName}`}
           >
+            {isGun && pricedModels.length > 0 && (
+              <SelectField
+                label="Prices we checked"
+                value={onlineKey}
+                onChange={(key) => {
+                  setOnlineKey(key);
+                  const model = pricedModels.find((e) => String(e.id) === key);
+                  if (model) setPrice("online", model.prices[0].price.toFixed(2));
+                }}
+                options={pricedModels.map((e) => ({
+                  value: String(e.id),
+                  label: `${e.name}, ${e.prices.length > 1 ? "from " : ""}${money(e.prices[0].price)}`,
+                }))}
+              />
+            )}
+            {isGun && chosenModel && <RetailerPrices prices={chosenModel.prices} />}
             <AmountField
               label={priceLabel}
               value={current.online}
-              onChange={(v) => setPrice("online", v)}
+              onChange={(v) => {
+                setPrice("online", v);
+                if (isGun) setOnlineKey("");
+              }}
             />
             <div className="grid grid-cols-2 gap-3">
               <AmountField
@@ -339,6 +378,31 @@ function Side({
   );
 }
 
+function RetailerPrices({ prices }: { prices: OnlinePrice[] }) {
+  return (
+    <ul className="space-y-1 text-sm">
+      {prices.map((p) => (
+        <li key={p.id} className="flex flex-wrap justify-between gap-x-3">
+          <a
+            href={p.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold underline underline-offset-4 hover:text-[#a83c08]"
+          >
+            {p.retailer}
+            <ExternalLink className="size-3.5" aria-hidden />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+          <span className="tabular-nums">
+            {money(p.price)}
+            <span className="text-muted-foreground">, checked {shortDate(p.checked_on)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Choices<T extends string | number>({
   label,
   options,
@@ -438,6 +502,11 @@ function SelectField({
       </select>
     </div>
   );
+}
+
+/** "2026-12-28" -> "Dec 28" */
+function shortDate(isoDate: string) {
+  return new Date(`${isoDate}T00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function money(amount: number, decimals = 2) {
