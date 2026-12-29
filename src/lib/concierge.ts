@@ -57,6 +57,20 @@ export type Action =
   | { kind: "ffls"; label: string }
   | { kind: "ranges"; label: string };
 
+/** Ammo for a firearm type, and its page on ammoseek.com/ammo/. */
+export interface AmmoType {
+  label: string;
+  ammoSeekSlug: string;
+}
+
+const AMMO = {
+  rimfire: { label: ".22 LR", ammoSeekSlug: "22lr" },
+  nineMm: { label: "9mm", ammoSeekSlug: "9mm-luger" },
+  gauge12: { label: "12-gauge", ammoSeekSlug: "12-gauge" },
+  gauge20: { label: "20-gauge", ammoSeekSlug: "20-gauge" },
+  nato556: { label: "5.56 NATO", ammoSeekSlug: "5.56x45mm-nato" },
+} satisfies Record<string, AmmoType>;
+
 export interface ReplyItem {
   tag: string;
   title: string;
@@ -68,6 +82,8 @@ export interface ReplyItem {
   inCarousel?: boolean;
   /** Which rows of the platform_examples table to show, and for shotguns, in which gauge. */
   examples?: { group: ExampleGroup; gauge?: number };
+  /** What it shoots, for comparing ammo prices. Left out when it depends on the model. */
+  ammo?: AmmoType[];
   /** Legal warning, shown prominently. */
   warning?: { title: string; body: string };
   action?: Action;
@@ -681,6 +697,7 @@ function decisionReply(a: Answers): Reply {
       platform: "rimfire",
       body: "You’re new, or you want to practice a lot.",
       examples: { group: "rimfire" },
+      ammo: [AMMO.rimfire],
       action: { kind: "stock", term: "22 LR" },
     });
   }
@@ -692,6 +709,7 @@ function decisionReply(a: Answers): Reply {
       platform: "handgun",
       body: "Storage space is tight and you’ll keep training.",
       examples: { group: "handgun" },
+      ammo: [AMMO.nineMm],
       action: { kind: "stock", term: "9mm" },
     });
   }
@@ -703,6 +721,7 @@ function decisionReply(a: Answers): Reply {
       platform: lowRecoil ? "shotgun20" : "shotgun12",
       body: "You want one firearm for several uses.",
       examples: { group: "shotgun", gauge: lowRecoil ? 20 : undefined },
+      ammo: lowRecoil ? [AMMO.gauge20] : [AMMO.gauge12, AMMO.gauge20],
       action: { kind: "stock", term: "shotgun" },
     });
   }
@@ -715,6 +734,7 @@ function decisionReply(a: Answers): Reply {
       platform: "semiauto",
       body: "You want a rifle for home and range, and you’ll keep it compliant.",
       examples: { group: "semiauto" },
+      ammo: [AMMO.nato556],
       warning: COMPLIANCE_WARNING,
       action: { kind: "stock", term: "AR-15" },
     });
@@ -730,6 +750,7 @@ function decisionReply(a: Answers): Reply {
       platform: "pcc",
       body: "You want a rifle that’s easy to shoot, with handgun ammunition.",
       examples: { group: "pcc" },
+      ammo: [AMMO.nineMm],
       warning: COMPLIANCE_WARNING,
       action: { kind: "stock", term: "carbine" },
     });

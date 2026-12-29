@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Minus, Plus, Target, TriangleAlert } from "lucide-react";
 import { BuckshotSpreadDialog } from "@/components/site/BuckshotSpreadDialog";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import { CostCompareDialog } from "@/components/site/CostCompareDialog";
 import { ExampleTiles } from "@/components/site/ExampleTiles";
 import type { Action, ReplyItem } from "@/lib/concierge";
 import { usePlatformExamples, type PlatformExample } from "@/lib/platform-examples";
@@ -113,7 +114,7 @@ export function PlatformCarousel({
             </div>
           </div>
         )}
-        <div style={{ height }} className="overflow-hidden transition-[height] motion-reduce:transition-none">
+        <div style={{ height }} className="overflow-clip transition-[height] motion-reduce:transition-none">
           <CarouselContent className="items-start">
             {slides.map((item, i) => (
               <CarouselItem
@@ -253,7 +254,14 @@ function TypeCard({
           {platform && <span className="font-semibold">Pick it if: </span>}
           {item.body}
         </p>
-        {item.action && <div className="print:hidden">{renderAction(item.action)}</div>}
+        {item.action && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 print:hidden">
+            {renderAction(item.action)}
+            {item.action.kind === "stock" && (
+              <CostCompareDialog stockTerm={item.action.term} ammo={item.ammo ?? []} />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
