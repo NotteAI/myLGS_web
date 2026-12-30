@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Calculator, ExternalLink } from "lucide-react";
+import { Calculator, ExternalLink, TriangleAlert } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -85,11 +85,11 @@ export function CostCompareDialog({
   const keyOf = (g: ListedGun) => `${g.store_id}-${g.product_id}`;
 
   const { data: onlinePrices = [] } = useOnlinePrices(open);
-  // Leaves out models California dealers can't sell.
+  // Models with a legal problem go last, and show their warning when chosen.
   const pricedModels = examples
-    .filter((e) => !e.legal_note)
     .map((e) => ({ ...e, prices: onlinePrices.filter((p) => p.example_id === e.id) }))
-    .filter((e) => e.prices.length > 0);
+    .filter((e) => e.prices.length > 0)
+    .sort((a, b) => Number(!!a.legal_note) - Number(!!b.legal_note));
   const chosenModel = pricedModels.find((e) => String(e.id) === onlineKey);
 
   const isGun = mode === "gun";
@@ -130,7 +130,11 @@ export function CostCompareDialog({
       difference === 0
         ? "Both cost about the same."
         : `${difference > 0 ? "Buying locally" : "Buying online"} costs about ${money(Math.abs(difference), 0)} less.`;
-    if (shopFee === null) verdict += ` That’s before the shop’s ${feeName}, so ask for it first.`;
+    if (isGun && chosenModel?.legal_note) {
+      verdict = "The online price is for reference only. See the legal note above it.";
+    } else if (shopFee === null) {
+      verdict += ` That’s before the shop’s ${feeName}, so ask for it first.`;
+    }
   }
 
   return (
@@ -250,9 +254,20 @@ export function CostCompareDialog({
                 }}
                 options={pricedModels.map((e) => ({
                   value: String(e.id),
-                  label: `${e.name}, ${e.prices.length > 1 ? "from " : ""}${money(e.prices[0].price)}`,
+                  label: `${e.name}, ${e.prices.length > 1 ? "from " : ""}${money(e.prices[0].price)}${
+                    e.legal_label ? ` (${e.legal_label})` : ""
+                  }`,
                 }))}
               />
+            )}
+            {isGun && chosenModel?.legal_note && (
+              <p
+                role="status"
+                className="flex gap-2 border-2 border-destructive bg-destructive/5 p-3 text-sm"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+                {chosenModel.legal_note}
+              </p>
             )}
             {isGun && chosenModel && <RetailerPrices prices={chosenModel.prices} />}
             <AmountField

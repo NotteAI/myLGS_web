@@ -22,7 +22,8 @@ create table online_prices (
   part_number  text,
   price        numeric(10, 2) not null check (price > 0),   -- before tax and shipping
   url          text not null check (url like 'https://%'),
-  checked_on   date not null default current_date,
+  -- Today in California; the database's own clock is UTC.
+  checked_on   date not null default (now() at time zone 'America/Los_Angeles')::date,
   created_at   timestamptz not null default now(),
 
   unique (example_id, url)
